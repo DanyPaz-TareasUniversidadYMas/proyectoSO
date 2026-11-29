@@ -1,12 +1,44 @@
+import {
+  IsArray,
+  IsIn,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  Min,
+  ValidateNested
+} from 'class-validator';
+
+import { Type } from 'class-transformer';
+
 export class ProcesoDto {
-  pid: number;
-  rafaga: number;
-  tiempoLlegada: number;
-  prioridad: number;
+  @IsInt()
+  pid!: number;
+
+  @IsNumber()
+  @Min(0.000001)
+  rafaga!: number;
+
+  @IsNumber()
+  @Min(0)
+  tiempoLlegada!: number;
+
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  prioridad?: number;
 }
 
 export class CreateSchedulerDto {
-  algoritmo: 'FCFS' | 'RR';
+  @IsIn(['FCFS', 'RR'])
+  algoritmo!: 'FCFS' | 'RR';
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0.000001)
   quantum?: number;
-  procesos: ProcesoDto[];
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ProcesoDto)
+  procesos!: ProcesoDto[];
 }
