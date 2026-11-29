@@ -5,14 +5,22 @@ import { SendEmailOptions } from './interfaces';
 import { handleError } from '../common/helpers';
 @Injectable()
 export class SendEmailService {
-  private readonly resend: Resend;
+  private readonly resend: Resend | null;;
 
   constructor(private readonly configService: ConfigService) {
-    this.resend = new Resend(this.configService.get('RESEND_API_KEY'));
+    const apiKey = this.configService.get<string>('RESEND_API_KEY');
+
+    this.resend = apiKey ? new Resend(apiKey) : null;
   }
 
   async sendEmail(options: SendEmailOptions): Promise<void> {
     const { to, subject, htmlBody } = options;
+
+    if (!this.resend) {
+      throw new InternalServerErrorException(
+        'El servicio de correo no está configurado'
+      );
+    }
 
     try {
       const { data, error } = await this.resend.emails.send({
