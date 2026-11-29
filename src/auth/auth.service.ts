@@ -51,7 +51,7 @@ export class AuthService {
         await this.userService.findByEmail(email);
 
       if (!BcryptAdapter.compare(loginDto.password, password))
-        throw new UnauthorizedException('Incorrect password');
+        throw new UnauthorizedException('Invalid credentials. Please check your login information.');
 
       const jwtPayload: JwtPayload = {
         id: properties.id,
