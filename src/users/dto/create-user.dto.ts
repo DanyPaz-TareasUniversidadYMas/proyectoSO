@@ -18,8 +18,5 @@ export class CreateUserDto {
     @Matches(REGEX.PASSWORD)
     password: string;
 
-    @IsBoolean()
-    @IsOptional()
-    isActive?: boolean; 
 
 }
