@@ -1,11 +1,47 @@
-
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { CreateSchedulerDto } from './dto/create-scheduler.dto';
+import { ProcessService } from '../process/process.service';
 
 type Proceso = CreateSchedulerDto['procesos'][number];
 
 @Injectable()
 export class SchedulerService {
+
+  constructor(
+    private readonly processService: ProcessService,
+  ) {}
+
+  async obtenerProcesos() {
+    const procesos = await this.processService.findAll();
+    return procesos;
+  }
+
+  async planificarRegistrados(
+      algoritmo: 'FCFS' | 'RR',
+      quantum?: number,
+    ) {
+      const procesosBD = await this.processService.findAll();
+
+      if (procesosBD.length === 0) {
+        throw new BadRequestException(
+          'No hay procesos registrados para planificar',
+        );
+      }
+
+      const procesos = procesosBD.map((proceso) => ({
+        pid: proceso.pid,
+        rafaga: proceso.burstTime,
+        tiempoLlegada: 0,
+        prioridad: proceso.priority,
+      }));
+
+      return this.create({
+        algoritmo,
+        quantum,
+        procesos,
+      });
+  }
+
 
   create(datos: CreateSchedulerDto) {
     if (!datos || !Array.isArray(datos.procesos) || !datos.procesos.length) {
