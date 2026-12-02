@@ -1,12 +1,13 @@
 import {
   BadRequestException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { handleError } from '../common/helpers';
 import { UsersService } from '../users/users.service';
 import { CreateUserDto } from '../users/dto';
-import { ChangeMyPasswordDto, LoginDto, ResetPasswordDto } from './dtos';
+import { ChangeMyPasswordDto, LoginDto, RequestPasswordReset, ResetPasswordDto, VerifyPasswordResetCodeDto } from './dtos';
 import { BcryptAdapter } from '../common/config';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '../users/entities';
@@ -20,6 +21,29 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly verificationCodeService: VerificationCodeService,
   ) {}
+
+  private async validateNewPassword(
+    newPassword: string,
+    confirmPassword: string,
+    currentPassword: string,
+  ): Promise<void> {
+    if (newPassword !== confirmPassword) {
+      throw new BadRequestException(
+        'New password and confirmation do not match',
+      );
+    }
+
+    const isSamePassword = await BcryptAdapter.compare(
+      newPassword,
+      currentPassword,
+    );
+
+    if (isSamePassword) {
+      throw new BadRequestException(
+        'The new password must be different from the current password',
+      );
+    }
+  }
 
   async register(createUserDto: CreateUserDto) {
     try {
@@ -51,7 +75,9 @@ export class AuthService {
         await this.userService.findByEmail(email);
 
       if (!BcryptAdapter.compare(loginDto.password, password))
-        throw new UnauthorizedException('Invalid credentials. Please check your login information.');
+        throw new UnauthorizedException(
+          'Invalid credentials. Please check your login information.',
+        );
 
       const jwtPayload: JwtPayload = {
         id: properties.id,
@@ -70,26 +96,46 @@ export class AuthService {
     }
   }
 
-  sendPasswordResetCode(user: User) {
+  async requestPasswordReset(requestPasswordReset: RequestPasswordReset) {
     try {
-      return this.verificationCodeService.createNewPasswordReset(
-        user.id,
-        user.email,
-      );
+      const user = await this.userService.findByEmail(requestPasswordReset.email);
+
+      if (!user) throw new NotFoundException('User not found');
+
+      const sendCode =
+        await this.verificationCodeService.createNewPasswordReset(
+          user.id,
+          user.email,
+        );
+      return sendCode;
     } catch (error) {
       handleError(error);
     }
   }
 
-  async verifyPasswordResetCode(userId: number, code: string) {
+  async verifyPasswordResetCode(
+    verifyPasswordResetCodeDto: VerifyPasswordResetCodeDto,
+  ) {
     try {
-      const verifiedCode = await this.verificationCodeService.verifyCode(
-        userId,
-        code,
+      const user = await this.userService.findByEmail(
+        verifyPasswordResetCodeDto.email,
       );
 
+      if (!user) throw new NotFoundException('User not found');
+
+      const verifiedCode = await this.verificationCodeService.verifyCode(
+        user.id,
+        verifyPasswordResetCodeDto.code,
+      );
+
+      const payload = {
+        userId: user.id,
+      };
+
       const passwordResetToken = this.jwtService.sign({
-        code: verifiedCode!.code,
+        payload,
+      }, {
+        expiresIn: '10m'
       });
 
       return {
@@ -101,21 +147,36 @@ export class AuthService {
     }
   }
 
-  resetPassword(email: string, resetPasswordDto: ResetPasswordDto) {
+  async resetPassword(resetPasswordDto: ResetPasswordDto) {
     try {
-      const { newPassword, confirmPassword, passwordResetToken } = resetPasswordDto;
 
-      if (newPassword !== confirmPassword)
-        throw new BadRequestException(
-          'The new password and confirmation password do not match',
+      const payload = this.jwtService.verify(
+        resetPasswordDto.passwordResetToken
+      )
+
+
+      if (!payload)
+        throw new UnauthorizedException(
+          'Invalid or expired password reset token',
         );
 
-      const passwordResetTokenPayload = this.jwtService.verify(passwordResetToken);
+      const user = await this.userService.findByEmail(
+        resetPasswordDto.email,
+      );
 
-      if (!passwordResetTokenPayload.code)
-        throw new UnauthorizedException('Invalid password reset token');
+      const { newPassword, confirmPassword } = resetPasswordDto;
 
-      return this.userService.changePassword(email, newPassword);
+      await this.validateNewPassword(
+        newPassword,
+        confirmPassword,
+        user.password,
+      );
+
+      const hashedPassword = BcryptAdapter.hash(newPassword);
+
+      await this.userService.updatePassword(user.id, hashedPassword);
+
+      return await this.userService.findOne(user.id);
     } catch (error) {
       handleError(error);
     }

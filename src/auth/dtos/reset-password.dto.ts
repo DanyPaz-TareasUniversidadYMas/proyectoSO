@@ -1,17 +1,23 @@
-import { IsNotEmpty, IsString, Matches } from "class-validator";
+import { IsEmail, IsNotEmpty, IsString, Matches } from "class-validator";
 import { REGEX } from "../../common/regex";
 
-export class ResetPasswordDto{
-    @IsNotEmpty()
-    @IsString()
-    @Matches(REGEX.PASSWORD)
-    newPassword: string;
-    
-    @IsNotEmpty()
-    @IsString()
-    confirmPassword: string;
 
+export class ResetPasswordDto{
+
+    @IsEmail()
     @IsNotEmpty()
+    email!: string;
+
     @IsString()
-    passwordResetToken: string;
+    @IsNotEmpty()
+    @Matches(REGEX.PASSWORD)
+    newPassword!: string;
+    
+    @IsString()
+    @IsNotEmpty()
+    confirmPassword!: string;
+
+    @IsString()
+    @IsNotEmpty()
+    passwordResetToken!: string;
 }
