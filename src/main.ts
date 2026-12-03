@@ -6,7 +6,9 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.enableCors({
-    origin: 'http://localhost:4200',
+    origin: true,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    allowedHeaders: '*',
   });
 
   app.useGlobalPipes(
@@ -17,5 +19,7 @@ async function bootstrap() {
   );
 
   await app.listen(3000, '0.0.0.0');
+
+  console.log('Backend running on port 3000');
 }
 bootstrap();
