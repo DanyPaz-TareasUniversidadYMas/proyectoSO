@@ -15,7 +15,7 @@ export class ProcessController {
   }
 
   @Get()
-  @Auth()
+  // @Auth()
   findAll() {
     return this.processService.findAll();
   }
