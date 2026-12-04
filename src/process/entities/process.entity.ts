@@ -28,8 +28,8 @@ export class Process {
     @CreateDateColumn()
     createdAt: Date;
   
-    @CreateDateColumn({
-        type: 'date',
+    @Column({
+        type: 'timestamptz',
         nullable: true
     })
     blockedAt: Date | null;

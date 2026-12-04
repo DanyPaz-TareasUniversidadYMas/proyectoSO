@@ -3,7 +3,7 @@ import { AuthService } from './auth.service';
 import { CreateUserDto } from '../users/dto';
 import { Auth, GetUser } from './decorators';
 import { User } from '../users/entities';
-import { ChangeMyPasswordDto, LoginDto, ResetPasswordDto } from './dtos';
+import { ChangeMyPasswordDto, LoginDto, RequestPasswordReset, ResetPasswordDto, VerifyPasswordResetCodeDto } from './dtos';
 
 @Controller('auth')
 export class AuthController {
@@ -19,30 +19,22 @@ export class AuthController {
     return this.authService.login(loginDto);
   }
 
-  @Post('send-password-reset-code')
-  @Auth()
-  sendPasswordResetCode(
-    @GetUser() user: User
-  ){
-    return this.authService.sendPasswordResetCode(user);
+  @Post('forgot-password')
+  requestPasswordReset(@Body() requestPasswordReset: RequestPasswordReset) {
+    return this.authService.requestPasswordReset(requestPasswordReset);
   }
 
-  @Post('verify-password-reset-code')
-  @Auth()
+  @Post('verify-code')
   verifyPasswordResetCode(
-    @GetUser('id') userId: number,
-    @Body('code') code: string
-  ){
-    return this.authService.verifyPasswordResetCode(userId, code);
+    @Body()
+    verifyPasswordResetCodeDto: VerifyPasswordResetCodeDto,
+  ) {
+    return this.authService.verifyPasswordResetCode(verifyPasswordResetCodeDto);
   }
 
   @Post('reset-password')
-  @Auth()
-  resetPassword(
-    @GetUser('email') email: string,
-    @Body() resetPasswordDto: ResetPasswordDto
-  ){
-    return this.authService.resetPassword(email, resetPasswordDto);
+  resetPassword(@Body() resetPasswordDto: ResetPasswordDto) {
+    return this.authService.resetPassword(resetPasswordDto);
   }
 
   @Post('me/change-password')

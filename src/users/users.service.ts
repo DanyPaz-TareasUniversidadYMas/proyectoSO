@@ -138,4 +138,19 @@ export class UsersService {
       handleError(error);
     }
   }
+
+  async updatePassword(id: number, newPassword: string){
+
+    try {
+      await this.usersRepository.update(id, {
+        password: newPassword
+      });
+
+      return 'ok';
+    } catch (error) {
+      handleError(error);
+    }
+
+
+  }
 }
