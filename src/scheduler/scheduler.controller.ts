@@ -1,34 +1,35 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body } from '@nestjs/common';
 import { SchedulerService } from './scheduler.service';
 import { CreateSchedulerDto } from './dto/create-scheduler.dto';
-import { UpdateSchedulerDto } from './dto/update-scheduler.dto';
+import { Auth } from '../auth/decorators';
+import { PlanificarRegistradosDto } from './dto/planificar-registrados.dto';
 
-@Controller('scheduler')
+@Controller('planificar')
 export class SchedulerController {
-  constructor(private readonly schedulerService: SchedulerService) {}
+  constructor(
+    private readonly schedulerService: SchedulerService
+  ) {}
 
   @Post()
-  create(@Body() createSchedulerDto: CreateSchedulerDto) {
-    return this.schedulerService.create(createSchedulerDto);
+  planificar(@Body() datos: CreateSchedulerDto) {
+    return this.schedulerService.create(datos);
   }
 
-  @Get()
-  findAll() {
-    return this.schedulerService.findAll();
+
+  @Get('procesos')
+  @Auth()
+  async obtenerProcesos() {
+    return this.schedulerService.obtenerProcesos();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.schedulerService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateSchedulerDto: UpdateSchedulerDto) {
-    return this.schedulerService.update(+id, updateSchedulerDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.schedulerService.remove(+id);
+  @Post('registrados')
+  @Auth()
+  async planificarRegistrados(
+    @Body() datos: PlanificarRegistradosDto,
+  ) {
+    return this.schedulerService.planificarRegistrados(
+      datos.algoritmo,
+      datos.quantum,
+    );
   }
 }
