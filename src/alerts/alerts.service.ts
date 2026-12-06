@@ -1,26 +1,44 @@
 import { Injectable } from '@nestjs/common';
-import { CreateAlertDto } from './dto/create-alert.dto';
-import { UpdateAlertDto } from './dto/update-alert.dto';
+import { ProcessService } from '../process/process.service';
+import { ProcessState } from '../process/enums';
 
 @Injectable()
 export class AlertsService {
-  create(createAlertDto: CreateAlertDto) {
-    return 'This action adds a new alert';
-  }
+  private readonly LIMITE_BLOQUEO_SEGUNDOS = 60;
 
-  findAll() {
-    return `This action returns all alerts`;
-  }
+  constructor(
+    private readonly processService: ProcessService,
+  ) {}
 
-  findOne(id: number) {
-    return `This action returns a #${id} alert`;
-  }
+  async findAll() {
+    const procesos = await this.processService.findAll();
+    const alertas = [];
+    const ahora = Date.now();
 
-  update(id: number, updateAlertDto: UpdateAlertDto) {
-    return `This action updates a #${id} alert`;
-  }
+    for (const proceso of procesos ?? []) {
+      if (
+        proceso.state !== ProcessState.BLOCKED ||
+        !proceso.blockedAt
+      ) {
+        continue;
+      }
 
-  remove(id: number) {
-    return `This action removes a #${id} alert`;
+      const segundosBloqueado = Math.floor(
+        (ahora - new Date(proceso.blockedAt).getTime()) / 1000,
+      );
+
+      if (segundosBloqueado > this.LIMITE_BLOQUEO_SEGUNDOS) {
+        alertas.push({
+          tipo: 'PROCESO_BLOQUEADO',
+          severidad: 'WARNING',
+          pid: proceso.pid,
+          mensaje: `El proceso ${proceso.pid} lleva ${segundosBloqueado} segundos bloqueado`,
+          tiempoBloqueado: segundosBloqueado,
+          detectadoEn: new Date().toISOString(),
+        });
+      }
+    }
+
+    return alertas;
   }
 }
