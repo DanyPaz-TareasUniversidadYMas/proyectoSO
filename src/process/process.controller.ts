@@ -4,7 +4,7 @@ import { CreateProcessDto } from './dto/create-process.dto';
 import { UpdateProcessDto } from './dto/update-process.dto';
 import { Auth } from '../auth/decorators';
 
-@Controller('process')
+@Controller(['process', 'procesos'])
 export class ProcessController {
   constructor(private readonly processService: ProcessService) {}
 

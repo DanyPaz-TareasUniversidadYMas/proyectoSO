@@ -1,26 +1,59 @@
 import { Injectable } from '@nestjs/common';
-import { CreateAlertDto } from './dto/create-alert.dto';
-import { UpdateAlertDto } from './dto/update-alert.dto';
+import { FileSystemService } from '../file-system/file-system.service';
+import { MemoryService } from '../memory/memory.service';
+import { ProcessService } from '../process/process.service';
+import { ProcessState } from '../process/enums/process-state.enum';
+
+const UMBRAL_PROCESO_BLOQUEADO_MS = 5 * 60 * 1000;
+
+export interface AlertaSistema {
+  tipo: string;
+  severidad: 'media' | 'alta';
+  mensaje: string;
+}
 
 @Injectable()
 export class AlertsService {
-  create(createAlertDto: CreateAlertDto) {
-    return 'This action adds a new alert';
-  }
+  constructor(
+    private readonly memoryService: MemoryService,
+    private readonly fileSystemService: FileSystemService,
+    private readonly processService: ProcessService,
+  ) {}
 
-  findAll() {
-    return `This action returns all alerts`;
-  }
+  async findAll(): Promise<AlertaSistema[]> {
+    const processes = await this.processService.findAll();
+    const alertasProceso = processes.flatMap((process) => {
+      if (
+        process.state !== ProcessState.BLOCKED ||
+        process.blockedAt === null
+      ) {
+        return [];
+      }
 
-  findOne(id: number) {
-    return `This action returns a #${id} alert`;
-  }
+      const tiempoBloqueado =
+        Date.now() - new Date(process.blockedAt).getTime();
+      if (
+        !Number.isFinite(tiempoBloqueado) ||
+        tiempoBloqueado < UMBRAL_PROCESO_BLOQUEADO_MS
+      ) {
+        return [];
+      }
 
-  update(id: number, updateAlertDto: UpdateAlertDto) {
-    return `This action updates a #${id} alert`;
-  }
+      return [
+        {
+          tipo: 'proceso_bloqueado',
+          severidad: 'media' as const,
+          mensaje: `El proceso ${process.pid} lleva ${Math.floor(
+            tiempoBloqueado / 60000,
+          )} minutos bloqueado.`,
+        },
+      ];
+    });
 
-  remove(id: number) {
-    return `This action removes a #${id} alert`;
+    return [
+      ...alertasProceso,
+      ...this.memoryService.detectarAlertas(),
+      ...this.fileSystemService.detectarAlertas(),
+    ];
   }
 }
