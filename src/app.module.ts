@@ -14,6 +14,7 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { SendEmailModule } from './send-email/send-email.module';
 import { VerificationCodeModule } from './verification-code/verification-code.module';
+import { MemoryModule } from './memory/memory.module';
 
 @Module({
   imports: [
@@ -42,7 +43,8 @@ import { VerificationCodeModule } from './verification-code/verification-code.mo
     UsersModule,
     AuthModule,
     SendEmailModule,
-    VerificationCodeModule
+    VerificationCodeModule,
+    MemoryModule
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -2,6 +2,24 @@
   <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
 </p>
 
+## SentinelOS backend
+
+The API listens on port `3000`. The memory and file-system endpoints return
+simulated state; alerts are calculated from that state and the registered
+processes.
+
+| Endpoint | Description |
+| --- | --- |
+| `GET /memoria` | Memory blocks using First Fit by default. Select an algorithm with `?algoritmo=primer_ajuste` or `?algoritmo=mejor_ajuste`. |
+| `GET /archivos` | FAT block table and each sample file's chain status. |
+| `GET /alertas` | Alerts for long-blocked processes, memory fragmentation/fullness, and corrupt file chains. |
+
+`GET /alerts` remains available as an alias for `GET /alertas`. A process is
+reported as blocked when its `blockedAt` timestamp is at least five minutes old.
+
+Run the backend checks with `npm test -- --runInBand`, `npm run build`, and
+`npm run lint`.
+
 [circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
 [circleci-url]: https://circleci.com/gh/nestjs/nest
 
