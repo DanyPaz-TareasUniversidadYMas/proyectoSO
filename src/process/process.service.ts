@@ -44,15 +44,18 @@ export class ProcessService {
     }
   }
 
-  findOne(pid: number) {
+  async findOne(pid: number) {
     try {
+      const process = await this.processRepository.findOne({
+        where: { pid },
+      });
 
-      const process = this.processRepository.findOne({where: {pid}});
-
-      if(!process) throw new NotFoundException(`process with pid: ${pid} not found`);
+      if (!process) {
+        throw new NotFoundException(`process with pid: ${pid} not found`);
+      }
 
       return process;
-      
+
     } catch (error) {
       handleError(error);
     }
@@ -60,10 +63,29 @@ export class ProcessService {
 
   async update(pid: number, updateProcessDto: UpdateProcessDto) {
     try {
+      const process = await this.findOne(pid);
 
-      await this.findOne(pid);
-     
-      await this.processRepository.update(pid, updateProcessDto);
+      const { blockedAt, ...datosActualizados } = updateProcessDto;
+
+      const cambios: Partial<Process> = {
+        ...datosActualizados,
+      };
+
+      if (
+        cambios.state === ProcessState.BLOCKED &&
+        process.state !== ProcessState.BLOCKED
+      ) {
+        cambios.blockedAt = new Date();
+      }
+
+      if (
+        cambios.state !== undefined &&
+        cambios.state !== ProcessState.BLOCKED
+      ) {
+        cambios.blockedAt = null;
+      }
+
+      await this.processRepository.update(pid, cambios);
 
       return this.findOne(pid);
 
